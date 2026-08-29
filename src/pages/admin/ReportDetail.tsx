@@ -11,11 +11,11 @@ import { useReport, useSaveReport, useUpdateComentarios } from '../../hooks/useR
 import { ReportConflictError } from '../../services/reports';
 import { usePeriodos } from '../../hooks/usePeriodos';
 import { useEstructura } from '../../hooks/useEstructura';
+import { useReporterProfiles } from '../../hooks/useProfiles';
 import { Loading, LoadError } from '../../components/ui/AsyncStates';
 import { getEstado } from '../../data/estados';
 import { BLOQUES } from '../../data/bloques';
 import { getEstructura } from '../../data/estructura';
-import { MAX } from '../../lib/fieldLimits';
 import { validarSumaCapitulos } from '../../lib/validation';
 import { calcularConsolidacion } from '../../lib/scoring';
 import type { BloqueKey, FormData, NivelConsolidacion } from '../../types';
@@ -67,6 +67,12 @@ export function ReportDetail() {
   const { data: periodos } = usePeriodos();
   const periodo = periodos?.find(p => p.id === periodoId);
   const { data: report, isLoading, isError, refetch } = useReport(estadoId, periodoId);
+  const {
+    data: reporterProfiles,
+    isLoading: profilesLoading,
+    isError: profilesError,
+    refetch: refetchProfiles,
+  } = useReporterProfiles();
   const { data: estructura } = useEstructura();
   const saveMut = useSaveReport();
   const comentariosMut = useUpdateComentarios();
@@ -90,8 +96,8 @@ export function ReportDetail() {
     setSeededFor(report.estadoId);
   }
 
-  if (isLoading) return <Loading label="Cargando reporte…" />;
-  if (isError) return <LoadError onRetry={() => refetch()} />;
+  if (isLoading || profilesLoading) return <Loading label="Cargando reporte…" />;
+  if (isError || profilesError) return <LoadError onRetry={() => { refetch(); refetchProfiles(); }} />;
 
   const activeFormKey = getFormKey(activeBloque);
   if (!estado || !report || !draft || !estructura) {
@@ -111,6 +117,7 @@ export function ReportDetail() {
   }
 
   const bloqueInfo = BLOQUES.find(b => b.key === activeBloque)!;
+  const enlaceNombre = reporterProfiles?.find(profile => profile.estadoId === estadoId)?.nombre || 'Sin enlace asignado';
   const canEditActive = activeBloque !== 'I';
   const est = getEstructura(estructura, estadoId);
   // Punto de la sección 'I': gris si el Bloque H no se ha iniciado; si no, según el nivel.
@@ -223,7 +230,7 @@ export function ReportDetail() {
     const fd = draft;
     const readOnly = !editing;
     switch (activeBloque) {
-      case 'A': return <BloqueA data={fd.bloque_a} onChange={d => updateDraftBloqueData('bloque_a', d)} readOnly={readOnly} showContactNote={false} />;
+      case 'A': return <BloqueA data={fd.bloque_a} onChange={d => updateDraftBloqueData('bloque_a', d)} readOnly={readOnly} showContactNote={false} enlaceNombre={enlaceNombre} />;
       case 'B': return <BloqueB data={fd.bloque_b} estructura={est} onChange={d => updateDraftBloqueData('bloque_b', d)} readOnly={readOnly} />;
       case 'C': return <BloqueE data={fd.bloque_e} onChange={d => updateDraftBloqueData('bloque_e', d)} readOnly={readOnly} tieneCRSF={est.crsf > 0} tieneCS={est.cs > 0} ccAplica={est.cc > 0} crsfAplica={est.crsf > 0} />;
       case 'D': return <BloqueF data={fd.bloque_f} onChange={d => updateDraftBloqueData('bloque_f', d)} errors={fErrorsMap} readOnly={readOnly} />;
@@ -299,13 +306,9 @@ export function ReportDetail() {
                   value={comentarios}
                   onChange={e => setComentarios(e.target.value)}
                   rows={3}
-                  maxLength={MAX.textoLibre}
                   placeholder="Sin comentarios"
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-guinda-700 focus:ring-1 focus:ring-guinda-700"
                 />
-                <p className={`text-xs text-right tabular-nums ${comentarios.length >= MAX.textoLibre ? 'text-red-600' : 'text-gray-400'}`}>
-                  {comentarios.length} / {MAX.textoLibre}
-                </p>
                 <div className="flex justify-end mt-2">
                   <Button
                     variant="secondary"

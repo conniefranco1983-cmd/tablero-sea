@@ -11,7 +11,7 @@ const emptyReport = MOCK_REPORTS.find(
 const emptyEst = ESTRUCTURA_SEA[emptyReport.estadoId];
 
 describe('deriveStatuses', () => {
-  it('formData vacío → solo A/J completas, el resto no_iniciado', () => {
+  it('formData vacío → solo A/I/J completas, el resto no_iniciado', () => {
     const { bloqueStatuses, progreso } = deriveStatuses(emptyReport.formData, emptyEst);
     expect(bloqueStatuses).toMatchObject({
       A: 'completo',
@@ -75,6 +75,48 @@ describe('deriveStatuses', () => {
     expect(bloqueStatuses.B).toBe('no_iniciado');
     // Completas entre las 7 secciones capturables: solo E → 1.
     expect(progreso).toBe(Math.round((100 * 1) / 7)); // 14
+  });
+
+  it('J: "No" en buenas prácticas basta para completar la sección', () => {
+    const conNo = {
+      ...emptyReport.formData,
+      bloque_l: { ...emptyReport.formData.bloque_l, bp_desarrolladas: false },
+    };
+    expect(deriveStatuses(conNo, emptyEst).bloqueStatuses.J).toBe('completo');
+  });
+
+  it('J: "Sí" exige los cuatro hijos', () => {
+    const base = { ...emptyReport.formData.bloque_l, bp_desarrolladas: true };
+    const sinHijos = { ...emptyReport.formData, bloque_l: base };
+    expect(deriveStatuses(sinHijos, emptyEst).bloqueStatuses.J).not.toBe('completo');
+
+    const conHijos = {
+      ...emptyReport.formData,
+      bloque_l: {
+        ...base,
+        bp_etapa: 'Implementación',
+        bp_desc: 'Descripción',
+        bp_problema: 'Problema',
+        bp_liga: 'https://ejemplo.gob.mx',
+      },
+    };
+    expect(deriveStatuses(conHijos, emptyEst).bloqueStatuses.J).toBe('completo');
+  });
+
+  it('J: sin responder el Sí/No la sección queda completa (es opcional)', () => {
+    expect(deriveStatuses(emptyReport.formData, emptyEst).bloqueStatuses.J).toBe('completo');
+  });
+
+  it('J: los textos libres siguen sin exigirse', () => {
+    const soloSiNo = {
+      ...emptyReport.formData,
+      bloque_l: {
+        ...emptyReport.formData.bloque_l,
+        bp_desarrolladas: false,
+        experiencias: '', notas: '', retos_categoria: '', retos_desc: '',
+      },
+    };
+    expect(deriveStatuses(soloSiNo, emptyEst).bloqueStatuses.J).toBe('completo');
   });
 
   it('B usa la aplicabilidad por estructura (todo 0 → completo)', () => {

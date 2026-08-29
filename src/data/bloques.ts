@@ -13,7 +13,7 @@ export const BLOQUES: BloqueInfo[] = [
   { key: 'G', titulo: 'Cambios normativos',                 descripcion: 'Modificaciones a la normatividad del Sistema Estatal Anticorrupción' },
   { key: 'H', titulo: 'Avances en la implementación',       descripcion: 'PIPEA, mecanismos, indicadores y evaluación' },
   { key: 'I', titulo: 'Grado de consolidación: resultados', descripcion: 'Puntaje y nivel derivados del Bloque H (solo lectura)', displayKey: 'H.1' },
-  { key: 'J', titulo: 'Experiencias subnacionales y notas', descripcion: 'Texto libre sobre avances, retos y observaciones' },
+  { key: 'J', titulo: 'Experiencias subnacionales y notas', descripcion: 'Opiniones y experiencias sobre avances, retos y observaciones' },
 ];
 
 // La sección de consolidación (I / "H.1") es solo para administradores: se deriva

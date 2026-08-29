@@ -1,8 +1,7 @@
 import { Toggle } from '../ui/Toggle';
-import { TextInput, Textarea, NumberInput, UrlInput } from '../ui/Input';
+import { TextInput, Textarea, NumberInput } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { MoneyInput } from '../ui/MoneyInput';
-import { MAX } from '../../lib/fieldLimits';
 import type { BloqueJData } from '../../types';
 
 interface Props {
@@ -14,14 +13,6 @@ interface Props {
 const PIPEA_EJEC_OPTIONS = [
   { value: 'en_ejecucion', label: 'En ejecución' },
   { value: 'no_iniciado',  label: 'No iniciado' },
-];
-
-// Escala de valoración 1–4 (restringe la captura a esos valores).
-const ESCALA_1_4_OPTIONS = [
-  { value: '1', label: '1' },
-  { value: '2', label: '2' },
-  { value: '3', label: '3' },
-  { value: '4', label: '4' },
 ];
 
 function SectionHeader({ num, title }: { num: number; title: string }) {
@@ -43,9 +34,6 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-gray-500">
-        Las preguntas con interruptor (Sí/No) y las ligas alimentan automáticamente el puntaje del Bloque I. Los campos descriptivos y numéricos complementan el reporte sin afectar el puntaje.
-      </p>
 
       {/* ── Sección 1: PI-PEA ── */}
       <div className="card p-5">
@@ -130,7 +118,6 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                   onChange={e => set({ pipea_elem_progr_desc: e.target.value })}
                   readOnly={readOnly}
                   required
-                  maxLength={MAX.textoLinea}
                 />
               )}
               <NumberInput
@@ -149,7 +136,6 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 rows={3}
                 placeholder="Liste las instituciones que participan en la implementación..."
                 required
-                maxLength={MAX.textoLibre}
               />
             </>
           )}
@@ -162,7 +148,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 readOnly={readOnly}
                 required
                 rows={4}
-                maxLength={MAX.descripcion}
+                maxLength={800}
+                hint="Máximo 800 caracteres"
               />
               <Toggle
                 label="¿Hay una fecha de aprobación estimada para la aprobación del PI-PEA?"
@@ -201,7 +188,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
             />
             {data.impl_mec_seg === true && (
               <>
-                <UrlInput
+                <TextInput
+                  type="url"
                   label="Liga de la herramienta de seguimiento a la implementación"
                   value={data.impl_link_mec_seg}
                   onChange={e => set({ impl_link_mec_seg: e.target.value })}
@@ -215,7 +203,6 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                   onChange={e => set({ impl_frec_recop: e.target.value })}
                   readOnly={readOnly}
                   placeholder="Ej. Trimestral, Anual..."
-                  maxLength={MAX.textoLinea}
                   required
                 />
               </>
@@ -232,7 +219,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
             />
             {data.impl_informes_seg === true && (
               <>
-                <UrlInput
+                <TextInput
+                  type="url"
                   label="Liga de los informes de seguimiento a la implementación"
                   value={data.impl_link_informes_seg}
                   onChange={e => set({ impl_link_informes_seg: e.target.value })}
@@ -290,7 +278,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 required
               />
               {data.presup_publ === true && (
-                <UrlInput
+                <TextInput
+                  type="url"
                   label="Liga de la publicación del instrumento presupuestario y el monto"
                   value={data.presup_link_publ}
                   onChange={e => set({ presup_link_publ: e.target.value })}
@@ -307,7 +296,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 disabled={readOnly}
               />
               {data.presup_metod === true && (
-                <UrlInput
+                <TextInput
+                  type="url"
                   label="Liga de la metodología para etiquetar el recurso"
                   value={data.presup_metod_link}
                   onChange={e => set({ presup_metod_link: e.target.value })}
@@ -343,33 +333,45 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 min={0}
               />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <Select
-                  label="¿En qué medida miden el problema de la corrupción?"
-                  value={data.indic_problem_corr === '' ? '' : String(data.indic_problem_corr)}
-                  onChange={e => set({ indic_problem_corr: e.target.value === '' ? '' : Number(e.target.value) })}
+                <NumberInput
+                  label="¿En qué medida reflejan el problema de la corrupción?"
+                  value={data.indic_problem_corr}
+                  onChange={v => set({ indic_problem_corr: v })}
                   disabled={readOnly}
-                  options={ESCALA_1_4_OPTIONS}
-                  placeholder="Selecciona…"
+                  min={1}
+                  max={4}
+                  hint="Escala 1–4"
                   required
                 />
-                <Select
+                <NumberInput
                   label="¿En qué medida reflejan los objetivos anticorrupción?"
-                  value={data.indic_obj_anti === '' ? '' : String(data.indic_obj_anti)}
-                  onChange={e => set({ indic_obj_anti: e.target.value === '' ? '' : Number(e.target.value) })}
+                  value={data.indic_obj_anti}
+                  onChange={v => set({ indic_obj_anti: v })}
                   disabled={readOnly}
-                  options={ESCALA_1_4_OPTIONS}
-                  placeholder="Selecciona…"
+                  min={1}
+                  max={4}
+                  hint="Escala 1–4"
                   required
                 />
-                <Select
-                  label="¿En qué medida miden una actividad institucional?"
-                  value={data.indic_act_inst === '' ? '' : String(data.indic_act_inst)}
-                  onChange={e => set({ indic_act_inst: e.target.value === '' ? '' : Number(e.target.value) })}
+                <NumberInput
+                  label="¿En qué medida reflejan una actividad institucional?"
+                  value={data.indic_act_inst}
+                  onChange={v => set({ indic_act_inst: v })}
                   disabled={readOnly}
-                  options={ESCALA_1_4_OPTIONS}
-                  placeholder="Selecciona…"
+                  min={1}
+                  max={4}
+                  hint="Escala 1–4"
                   required
                 />
+              </div>
+              <div className="rounded-lg bg-gray-50 border border-gray-100 px-4 py-3">
+                <p className="text-xs font-medium text-gray-600 mb-2">Escala de respuesta</p>
+                <ol className="text-xs text-gray-500 space-y-0.5">
+                  <li>1. Nada o casi nada</li>
+                  <li>2. Poco</li>
+                  <li>3. Algo</li>
+                  <li>4. Mucho</li>
+                </ol>
               </div>
               <TextInput
                 label="Instrumento(s) en que se incorporan los indicadores"
@@ -378,7 +380,6 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 readOnly={readOnly}
                 placeholder="Ej. PEA, PI-PEA, Modelo de Seguimiento y Evaluación..."
                 required
-                maxLength={MAX.textoLinea}
               />
               <TextInput
                 label="Elemento programático que miden los indicadores"
@@ -387,12 +388,11 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 readOnly={readOnly}
                 placeholder="Ej. Eje, Objetivo, Prioridad, Estrategia, Línea de acción..."
                 required
-                maxLength={MAX.textoLinea}
               />
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider pt-1">Indicadores asociados por elemento</p>
               <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <NumberInput label="Ejes" value={data.indic_ejes} onChange={v => set({ indic_ejes: v })} disabled={readOnly} min={0} required />
-                <NumberInput label="Obj. específicos" value={data.indic_obj_esp} onChange={v => set({ indic_obj_esp: v })} disabled={readOnly} min={0} required />
+                <NumberInput label="Objetivos específicos" value={data.indic_obj_esp} onChange={v => set({ indic_obj_esp: v })} disabled={readOnly} min={0} required />
                 <NumberInput label="Prioridades" value={data.indic_prior} onChange={v => set({ indic_prior: v })} disabled={readOnly} min={0} required />
                 <NumberInput label="Estrategias" value={data.indic_estr} onChange={v => set({ indic_estr: v })} disabled={readOnly} min={0} required />
                 <NumberInput label="Líneas de acción" value={data.indic_lin_acc} onChange={v => set({ indic_lin_acc: v })} disabled={readOnly} min={0} required />
@@ -404,9 +404,9 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 readOnly={readOnly}
                 placeholder="Ej. Plataforma digital, Base de datos, Fichas de seguimiento..."
                 required
-                maxLength={MAX.textoLinea}
               />
-              <UrlInput
+              <TextInput
+                type="url"
                 label="Liga de la herramienta de seguimiento a los indicadores"
                 value={data.indic_link_herr}
                 onChange={e => set({ indic_link_herr: e.target.value })}
@@ -432,9 +432,9 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 readOnly={readOnly}
                 placeholder="Ej. Trimestral, Anual..."
                 required
-                maxLength={MAX.textoLinea}
               />
-              <UrlInput
+              <TextInput
+                type="url"
                 label="Liga de los informes sobre el resultado de los indicadores"
                 value={data.indic_link_informes}
                 onChange={e => set({ indic_link_informes: e.target.value })}
@@ -486,7 +486,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                 readOnly={readOnly}
                 required
               />
-              <UrlInput
+              <TextInput
+                type="url"
                 label="Liga de la metodología de seguimiento y evaluación"
                 value={data.se_metod_link}
                 onChange={e => set({ se_metod_link: e.target.value })}
@@ -533,7 +534,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
               />
               {data.eval_informes === true && (
                 <>
-                  <UrlInput
+                  <TextInput
+                    type="url"
                     label="Liga del informe de la evaluación"
                     value={data.eval_link_infor}
                     onChange={e => set({ eval_link_infor: e.target.value })}
@@ -541,7 +543,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                     placeholder="https://"
                     required
                   />
-                  <UrlInput
+                  <TextInput
+                    type="url"
                     label="Liga de la metodología utilizada para la evaluación"
                     value={data.eval_metod}
                     onChange={e => set({ eval_metod: e.target.value })}
@@ -557,34 +560,27 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
                     rows={3}
                     placeholder="Indique los tres principales hallazgos derivados de la evaluación..."
                     required
-                    maxLength={MAX.evaluacion}
+                  />
+                  <Textarea
+                    label="Estrategias o instrumentos implementados a partir de los resultados de la evaluación"
+                    value={data.eval_estrateg}
+                    onChange={e => set({ eval_estrateg: e.target.value })}
+                    readOnly={readOnly}
+                    required
+                    rows={3}
+                    placeholder="Describa las estrategias implementadas a partir de la evaluación."
+                  />
+                  <Textarea
+                    label="Ruta por seguir a partir de los resultados de la evaluación"
+                    value={data.eval_ruta}
+                    onChange={e => set({ eval_ruta: e.target.value })}
+                    readOnly={readOnly}
+                    required
+                    rows={3}
+                    placeholder="Describa la ruta definida a partir de la evaluación."
                   />
                 </>
               )}
-            </>
-          )}
-          {data.eval_pea === true && (
-            <>
-              <Textarea
-                label="Estrategias o instrumentos implementados a partir de los resultados de la evaluación"
-                value={data.eval_estrateg}
-                onChange={e => set({ eval_estrateg: e.target.value })}
-                readOnly={readOnly}
-                required
-                rows={3}
-                placeholder="Describa las estrategias implementadas a partir de la evaluación."
-                maxLength={MAX.evaluacion}
-              />
-              <Textarea
-                label="Ruta por seguir a partir de los resultados de la evaluación"
-                value={data.eval_ruta}
-                onChange={e => set({ eval_ruta: e.target.value })}
-                readOnly={readOnly}
-                required
-                rows={3}
-                placeholder="Describa la ruta definida a partir de la evaluación."
-                maxLength={MAX.evaluacion}
-              />
             </>
           )}
         </div>

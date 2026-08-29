@@ -1,5 +1,4 @@
 import { TextInput } from '../ui/Input';
-import { MAX } from '../../lib/fieldLimits';
 import type { BloqueAData } from '../../types';
 
 interface Props {
@@ -7,9 +6,9 @@ interface Props {
   onChange?: (patch: Partial<BloqueAData>) => void;
   readOnly?: boolean;
   showContactNote?: boolean;
-  // Nombre del Enlace tomado del perfil con sesión iniciada (profiles.nombre).
-  // Cuando se pasa, sustituye al vestigial form_data.bloque_a.titular_sesea
-  // (F1.12). El admin no lo pasa: ahí se muestra el Enlace del reporte.
+  // Nombre del Enlace resuelto por la vista: identidad Auth0 para el reportero,
+  // profiles.nombre para el admin. Cuando se pasa, sustituye al vestigial
+  // form_data.bloque_a.titular_sesea (F1.12).
   enlaceNombre?: string;
 }
 
@@ -44,7 +43,6 @@ export function BloqueA({ data, onChange, readOnly = true, showContactNote = tru
           onChange={e => set({ entidad: e.target.value })}
           readOnly={readOnly}
           required
-          maxLength={MAX.nombre}
         />
         <TextInput
           label="Período de reporte"
@@ -58,7 +56,6 @@ export function BloqueA({ data, onChange, readOnly = true, showContactNote = tru
           onChange={e => set({ titular_sesea: e.target.value })}
           readOnly={readOnly || enlaceNombre !== undefined}
           required
-          maxLength={MAX.nombre}
           className="md:col-span-2"
         />
       </div>

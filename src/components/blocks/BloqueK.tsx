@@ -1,10 +1,17 @@
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import type { BloqueJData } from '../../types';
-import { calcularConsolidacion } from '../../lib/scoring';
+import { calcularConsolidacion, scoreItems } from '../../lib/scoring';
+import { sanitizeBloqueJ } from '../../lib/bloqueJVisibility';
 
 interface Props {
   bloqueJ: BloqueJData;
 }
+
+// El desglose deriva del mismo scoreItems que el total (única fuente): `item`
+// es el reactivo puntuado; `campo` es el dato del formulario que respalda el
+// indicador "no contestó". Así el desglose no puede divergir del puntaje.
+type ScoreKey = keyof ReturnType<typeof scoreItems>;
+type Criterio = { label: string; item: ScoreKey; campo: keyof BloqueJData };
 
 const NIVEL_CONFIG = {
   Alto:  { classes: 'bg-guinda-800 border-guinda-700 text-white',       icon: TrendingUp,   bar: 'bg-guinda-200' },
@@ -12,43 +19,44 @@ const NIVEL_CONFIG = {
   Bajo:  { classes: 'bg-guinda-50 border-guinda-100 text-guinda-700',   icon: TrendingDown, bar: 'bg-guinda-300' },
 };
 
-const SECCIONES = [
+export const SECCIONES: { key: 'impl' | 'indic' | 'sye'; label: string; max: number; criterios: Criterio[] }[] = [
   {
-    key: 'impl' as const,
+    key: 'impl',
     label: 'Implementación (PI-PEA, seguimiento y presupuesto)',
     max: 67.5,
     criterios: [
-      { label: 'PI-PEA aprobado por el Comité Coordinador',                    pts: 25,  campo: 'pipea_aprobado' as keyof BloqueJData,     cumple: (j: BloqueJData) => j.pipea_aprobado === true },
-      { label: 'PI-PEA en ejecución',                                           pts: 25,  campo: 'pipea_ejec' as keyof BloqueJData,          cumple: (j: BloqueJData) => j.pipea_ejec === 'en_ejecucion' },
-      { label: 'Mecanismo de seguimiento a la implementación',                  pts: 2.5, campo: 'impl_mec_seg' as keyof BloqueJData,        cumple: (j: BloqueJData) => j.impl_mec_seg === true },
-      { label: 'Liga de la herramienta de seguimiento',                         pts: 2.5, campo: 'impl_link_mec_seg' as keyof BloqueJData,   cumple: (j: BloqueJData) => !!j.impl_link_mec_seg },
-      { label: 'Informes de seguimiento a la implementación',                   pts: 2.5, campo: 'impl_informes_seg' as keyof BloqueJData,   cumple: (j: BloqueJData) => j.impl_informes_seg === true },
-      { label: 'Liga de los informes de seguimiento',                           pts: 2.5, campo: 'impl_link_informes_seg' as keyof BloqueJData, cumple: (j: BloqueJData) => !!j.impl_link_informes_seg },
-      { label: 'Informes presentados al Comité Coordinador',                    pts: 2.5, campo: 'impl_cc_informes_seg' as keyof BloqueJData, cumple: (j: BloqueJData) => j.impl_cc_informes_seg === true },
-      { label: 'Instrumento presupuestario o herramienta programática',         pts: 2.5, campo: 'presup_inst' as keyof BloqueJData,         cumple: (j: BloqueJData) => j.presup_inst === true },
-      { label: 'Metodología para etiquetar el recurso anticorrupción',          pts: 2.5, campo: 'presup_metod' as keyof BloqueJData,        cumple: (j: BloqueJData) => j.presup_metod === true },
+      { label: 'PI-PEA aprobado por el Comité Coordinador',                    item: 'pipea_aprob',            campo: 'pipea_aprobado' },
+      { label: 'PI-PEA en ejecución',                                           item: 'pipea_ejec',             campo: 'pipea_ejec' },
+      { label: 'Mecanismo de seguimiento a la implementación',                  item: 'impl_mec_seg',           campo: 'impl_mec_seg' },
+      { label: 'Liga de la herramienta de seguimiento',                         item: 'impl_link_mec_seg',      campo: 'impl_link_mec_seg' },
+      { label: 'Informes de seguimiento a la implementación',                   item: 'impl_informes_seg',      campo: 'impl_informes_seg' },
+      { label: 'Liga de los informes de seguimiento',                           item: 'impl_link_informes_seg', campo: 'impl_link_informes_seg' },
+      { label: 'Informes presentados al Comité Coordinador',                    item: 'impl_cc_informes_seg',   campo: 'impl_cc_informes_seg' },
+      { label: 'Instrumento presupuestario o herramienta programática',         item: 'presup_inst',            campo: 'presup_inst' },
+      { label: 'Metodología para etiquetar el recurso anticorrupción',          item: 'presup_metod',           campo: 'presup_metod' },
     ],
   },
   {
-    key: 'indic' as const,
+    key: 'indic',
     label: 'Indicadores',
     max: 7.5,
     criterios: [
-      { label: 'Indicadores aprobados por el Comité Coordinador',               pts: 2.5, campo: 'indic_cc' as keyof BloqueJData,       cumple: (j: BloqueJData) => j.indic_cc === true },
-      { label: 'Informes sobre el resultado de los indicadores',                pts: 2.5, campo: 'indic_informes' as keyof BloqueJData, cumple: (j: BloqueJData) => j.indic_informes === true },
-      { label: 'Fichas de diseño de los indicadores',                           pts: 2.5, campo: 'indic_fichas' as keyof BloqueJData,   cumple: (j: BloqueJData) => j.indic_fichas === true },
+      { label: 'Indicadores aprobados por el Comité Coordinador',               item: 'indic_cc',       campo: 'indic_cc' },
+      { label: 'Informes sobre el resultado de los indicadores',                item: 'indic_informes', campo: 'indic_informes' },
+      { label: 'Fichas de diseño de los indicadores',                           item: 'indic_fichas',   campo: 'indic_fichas' },
     ],
   },
   {
-    key: 'sye' as const,
+    key: 'sye',
     label: 'Seguimiento y evaluación de la PEA',
     max: 25,
     criterios: [
-      { label: 'Cuenta con metodologías de seguimiento y evaluación aprobadas',  pts: 5, campo: 'se_metod_cc' as keyof BloqueJData,    cumple: (j: BloqueJData) => j.se_metod_cc === true },
-      { label: 'Informe de la evaluación disponible',                           pts: 5, campo: 'eval_informes' as keyof BloqueJData,  cumple: (j: BloqueJData) => j.eval_informes === true },
-      { label: 'Liga de la metodología de evaluación',                          pts: 5, campo: 'eval_metod' as keyof BloqueJData,     cumple: (j: BloqueJData) => !!j.eval_metod },
-      { label: 'Estrategias implementadas a partir de la evaluación',           pts: 5, campo: 'eval_estrateg' as keyof BloqueJData,  cumple: (j: BloqueJData) => !!j.eval_estrateg },
-      { label: 'Ruta definida a partir de los resultados de la evaluación',     pts: 5, campo: 'eval_ruta' as keyof BloqueJData,      cumple: (j: BloqueJData) => !!j.eval_ruta },
+      { label: 'Metodologías de seguimiento y evaluación aprobadas por el CC', item: 'se_metod_cc',    campo: 'se_metod_cc' },
+      { label: 'Evaluaciones realizadas a la PEA o a su implementación',        item: 'eval_pea',       campo: 'eval_pea' },
+      { label: 'Informe de la evaluación disponible',                           item: 'eval_informes',  campo: 'eval_informes' },
+      { label: 'Liga de la metodología de evaluación',                          item: 'eval_metod',     campo: 'eval_metod' },
+      { label: 'Estrategias implementadas a partir de la evaluación',           item: 'eval_estrateg',  campo: 'eval_estrateg' },
+      { label: 'Ruta definida a partir de los resultados de la evaluación',     item: 'eval_ruta',      campo: 'eval_ruta' },
     ],
   },
 ];
@@ -70,6 +78,9 @@ function SubSeccionBar({ label, score, max }: { label: string; score: number; ma
 
 export function BloqueK({ bloqueJ }: Props) {
   const { puntaje, puntaje_impl, puntaje_indic, puntaje_sye, nivel } = calcularConsolidacion(bloqueJ);
+  // Misma fuente que el total; `j` saneado respalda el estado "no contestó".
+  const items = scoreItems(bloqueJ);
+  const j = sanitizeBloqueJ(bloqueJ);
   const cfg = NIVEL_CONFIG[nivel];
   const Icon = cfg.icon;
 
@@ -126,9 +137,10 @@ export function BloqueK({ bloqueJ }: Props) {
             </div>
             <div className="divide-y divide-gray-100">
               {sec.criterios.map(c => {
-                const cumple = c.cumple(bloqueJ);
-                const noContesta = bloqueJ[c.campo] === null || bloqueJ[c.campo] === undefined ||
-                  (typeof bloqueJ[c.campo] === 'string' && bloqueJ[c.campo] === '');
+                const earned = items[c.item];
+                const cumple = earned > 0;
+                const noContesta = j[c.campo] === null || j[c.campo] === undefined ||
+                  (typeof j[c.campo] === 'string' && j[c.campo] === '');
                 return (
                   <div key={String(c.campo)} className="px-5 py-3 flex items-center gap-3">
                     <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
@@ -141,7 +153,7 @@ export function BloqueK({ bloqueJ }: Props) {
                       <p className="text-xs text-gray-700">{c.label}</p>
                     </div>
                     <span className={`text-xs font-semibold whitespace-nowrap ${cumple ? 'text-green-700' : 'text-gray-300'}`}>
-                      +{cumple ? c.pts : 0}
+                      +{earned}
                     </span>
                   </div>
                 );

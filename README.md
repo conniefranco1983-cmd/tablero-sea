@@ -4,11 +4,11 @@ App web para capturar el **Informe Trimestral sobre la situación de los Sistema
 Anticorrupción**. 
 
 Cada entidad federativa entra, llena su informe por bloques (A…L) y lo
-envía; admins pueden ver avance de las 32, calificaciones y administran los periodos.
+envía; admin puede ver avance de las 32 y se administran los periodos.
 
 ## Stack
 
-- **React 19 + TypeScript** front.
+- **React 19 + TypeScript** para el front.
 - **Vite** bundler / servidor de desarrollo.
 - **Tailwind CSS 3**
 - **React Router v7** para navegación.
@@ -35,7 +35,7 @@ npm run preview   # sirve el build local
 npm test          # vitest
 ```
 
-Sin variables de entorno la app arranca pero login y los datos no funcionan.
+Sin las variables de entorno la app arranca pero el login y los datos no funcionan.
 
 ## Variables de entorno
 

@@ -208,6 +208,16 @@ export interface BloqueKData {
 export interface BloqueLData {
   experiencias: string;
   notas: string;
+  // Opcionales: los reportes guardados antes de que existieran estas preguntas
+  // no traen las claves en su form_data (se lee crudo del jsonb).
+  retos_categoria?: string;
+  retos_otro?: string;
+  retos_desc?: string;
+  bp_desarrolladas?: boolean | null;
+  bp_etapa?: string;
+  bp_desc?: string;
+  bp_problema?: string;
+  bp_liga?: string;
 }
 
 export interface FormData {

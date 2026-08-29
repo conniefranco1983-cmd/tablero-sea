@@ -9,13 +9,17 @@ import type {
   BloqueHData,
   BloqueIData,
   BloqueJData,
+  BloqueLData,
 } from '../types';
 import { ORGANOS, type EstructuraEstado } from '../data/estructura';
 import { validarSumaCapitulos } from './validation';
 
 // Bloques que cuentan para la barra de progreso. Se excluyen A (auto-llenada),
-// I (derivada/solo lectura) y J (texto libre): las tres están siempre completas,
-// así que un formulario vacío marca 0% y solo cuentan las secciones capturables.
+// I (derivada/solo lectura) y J: las dos primeras están siempre completas y J
+// solo tiene requeridos si el reportero responde "Sí" en buenas prácticas, así
+// que un formulario vacío marca 0% y el denominador no cambia. Aun fuera de la
+// barra, J sí bloquea el envío: ReviewSubmit revisa el estado de todas las
+// secciones, no solo las de esta lista.
 export const APLICABLES: BloqueKey[] = ['B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
 // Un campo está "lleno" cuando: booleans/toggles !== null; texto/select/fecha/url
@@ -48,7 +52,7 @@ function reqB(data: BloqueBData, est: EstructuraEstado): unknown[] {
         req.push(
           seat.fecha_designacion, seat.fecha_termino, seat.nombre,
           seat.apellido_paterno, seat.apellido_materno, seat.cargo,
-          seat.institucion, seat.correo,
+          seat.institucion,
         );
       }
     }
@@ -176,11 +180,19 @@ function reqH(data: BloqueJData): unknown[] {
     req.push(data.eval_informes);
     if (data.eval_informes === true) {
       req.push(data.eval_link_infor, data.eval_metod, data.eval_hallazgos);
+      req.push(data.eval_estrateg, data.eval_ruta);
     }
-    req.push(data.eval_estrateg, data.eval_ruta);
   }
 
   return req;
+}
+
+// J — Cierre: todo es opcional salvo los hijos de buenas prácticas, que se
+// exigen solo cuando el Sí/No está en "Sí" (es decir, solo cuando se muestran).
+// Sin responder el Sí/No, o con "No", la sección no tiene requeridos → completa.
+function reqJ(data: BloqueLData): unknown[] {
+  if (data.bp_desarrolladas !== true) return [];
+  return [data.bp_etapa, data.bp_desc, data.bp_problema, data.bp_liga];
 }
 
 export function deriveStatuses(
@@ -204,7 +216,7 @@ export function deriveStatuses(
     G: gate('G', statusFor(reqG(formData.bloque_i))),
     H: gate('H', statusFor(reqH(formData.bloque_j))),
     I: 'completo', // consolidación: derivada/solo lectura, fuera del gate
-    J: 'completo', // experiencias/notas: texto libre, no bloquea
+    J: gate('J', statusFor(reqJ(formData.bloque_l))),
   };
 
   const completados = APLICABLES.filter(k => bloqueStatuses[k] === 'completo').length;

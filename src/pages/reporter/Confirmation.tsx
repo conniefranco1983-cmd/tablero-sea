@@ -30,7 +30,7 @@ export function Confirmation() {
 
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Reporte enviado exitosamente</h1>
         <p className="text-gray-500 mb-8 max-w-md">
-          El reporte trimestral de <strong>{estado?.nombre}</strong> correspondiente al <strong>{activePeriodo?.label}</strong> fue recibido correctamente.
+          El reporte del periodo de <strong>{estado?.nombre}</strong> correspondiente al <strong>{activePeriodo?.label}</strong> fue recibido correctamente.
         </p>
 
         <div className="w-full card p-6 text-left space-y-4 mb-8">

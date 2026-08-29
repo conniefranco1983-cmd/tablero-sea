@@ -163,7 +163,7 @@ export function ReviewSubmit() {
                 </div>
               </div>
               <Button variant="primary" size="lg" icon={<Send size={16} />} onClick={() => setConfirmOpen(true)}>
-                Enviar reporte trimestral
+                Enviar reporte del periodo
               </Button>
             </div>
           ) : (
@@ -183,7 +183,7 @@ export function ReviewSubmit() {
         onConfirm={handleSubmit}
         loading={submitting}
         title="Confirmar envío del reporte"
-        message="¿Está seguro de enviar el reporte trimestral final? Una vez enviado, el reporte quedará registrado en el tablero."
+        message="¿Está seguro de enviar el reporte del periodo final? Una vez enviado, el reporte quedará registrado en el tablero."
         confirmLabel="Sí, enviar reporte"
       />
     </div>

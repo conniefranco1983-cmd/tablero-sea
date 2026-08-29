@@ -2,6 +2,7 @@
 // mutations stay in sync.
 export const qk = {
   estados: ['estados'] as const,
+  reporterProfiles: ['profiles', 'reporters'] as const,
   estructura: ['estructura'] as const,
   periodos: ['periodos'] as const,
   archivedPeriodos: ['periodos', 'archived'] as const,

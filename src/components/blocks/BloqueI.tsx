@@ -35,7 +35,7 @@ export function BloqueI({ data, onChange, readOnly }: Props) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-500 max-w-xl">
-        Señale si ha habido cambios normativos directamente vinculados a la conformación y funcionamiento del SEA, durante el segundo trimestre de 2026, en las siguientes disposiciones.
+        Señale si ha habido cambios normativos directamente vinculados a la conformación y funcionamiento del SEA, durante este periodo, en las siguientes disposiciones.
         </p>
         {conCambios > 0 && (
           <span className="shrink-0 ml-4 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
@@ -72,6 +72,7 @@ export function BloqueI({ data, onChange, readOnly }: Props) {
                     readOnly={readOnly}
                     rows={3}
                     maxLength={MAX_DESCRIPCION}
+                    hint="Máximo 800 caracteres"
                     placeholder="Describa brevemente qué artículos se modificaron y el alcance del cambio..."
                   />
                 )}

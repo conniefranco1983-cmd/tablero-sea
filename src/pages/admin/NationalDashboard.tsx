@@ -8,8 +8,9 @@ import { Button } from '../../components/ui/Button';
 import { useReports, useLatestReportedPeriodo } from '../../hooks/useReports';
 import { usePeriodos } from '../../hooks/usePeriodos';
 import { useEstructura } from '../../hooks/useEstructura';
-import { buildBaseCsv, buildDesignacionesCsv, downloadCsv } from '../../lib/exportCsv';
+import { buildTableroZip, buildDesignacionesCsv, downloadCsv, downloadBlob } from '../../lib/exportCsv';
 import { useEstados } from '../../hooks/useEstados';
+import { useReporterProfiles } from '../../hooks/useProfiles';
 import { Loading, LoadError } from '../../components/ui/AsyncStates';
 import type { ReportStatus, MockReport } from '../../types';
 
@@ -44,12 +45,23 @@ export function NationalDashboard() {
   // más reciente con reportes.
   const periodoId = searchParams.get('periodo') ?? defaultPeriodoId ?? undefined;
   const { data: estados, isLoading: estadosLoading } = useEstados();
+  const {
+    data: reporterProfiles,
+    isLoading: profilesLoading,
+    isError: profilesError,
+    refetch: refetchProfiles,
+  } = useReporterProfiles();
   const { data: estructura } = useEstructura();
   const { data: reports, isLoading: reportsLoading, isError, refetch } = useReports(periodoId);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'todos'>('todos');
   const [sortKey, setSortKey] = useState<SortKey>('status');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+
+  const enlaceByEstado = useMemo(
+    () => new Map((reporterProfiles ?? []).map(profile => [profile.estadoId, profile.nombre])),
+    [reporterProfiles],
+  );
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -90,9 +102,9 @@ export function NationalDashboard() {
     };
   }, [estados, reports]);
 
-  if (estadosLoading || periodosLoading || defaultLoading || !periodoId) return <Loading label="Cargando tablero nacional…" />;
+  if (estadosLoading || profilesLoading || periodosLoading || defaultLoading || !periodoId) return <Loading label="Cargando tablero nacional…" />;
   if (reportsLoading) return <Loading label="Cargando tablero nacional…" />;
-  if (isError) return <LoadError onRetry={() => refetch()} />;
+  if (isError || profilesError) return <LoadError onRetry={() => { refetch(); refetchProfiles(); }} />;
 
   const estadoList = estados ?? [];
   const reportList = reports ?? [];
@@ -101,7 +113,7 @@ export function NationalDashboard() {
   const exportDesignaciones = () =>
     downloadCsv(`designaciones_${periodoId}.csv`, buildDesignacionesCsv(reportList, estados!));
   const exportBase = () =>
-    estructura && downloadCsv(`tablero_${periodoId}.csv`, buildBaseCsv(reportList, estados!, estructura));
+    estructura && downloadBlob(`tablero_${periodoId}.zip`, buildTableroZip(reportList, estados!, estructura));
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -232,7 +244,7 @@ export function NationalDashboard() {
                   <tr key={estado.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-3">
                       <p className="font-medium text-gray-900">{estado.nombre}</p>
-                      <p className="text-xs text-gray-400">{estado.titular}</p>
+                      <p className="text-xs text-gray-400">{enlaceByEstado.get(estado.id) || 'Sin enlace asignado'}</p>
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={report?.status ?? 'sin_iniciar'} />

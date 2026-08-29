@@ -2,9 +2,13 @@
 //  1) Designaciones: una persona por fila (como plazas.csv).
 //  2) Tablero "base": una entidad por fila, mismas columnas que base.csv
 //     (inverso de supabase/seed/generate_seed.py).
-import type { MockReport, Estado, BloqueJData, BloqueIData } from '../types';
+import type { MockReport, Estado, FormData, BloqueJData, BloqueIData } from '../types';
 import { ORGANOS, type EstructuraSEA, type EstructuraEstado } from '../data/estructura';
 import { scoreItems, calcularConsolidacion } from './scoring';
+import { sanitizeBloqueJ } from './bloqueJVisibility';
+import { emptyFormData } from '../data/mockReports';
+import { FIELD_DESCRIPTIONS } from './fieldDictionary';
+import { zipStore } from './zip';
 
 // ── CSV helpers ────────────────────────────────────────────────────────────
 function field(v: string | number | null | undefined): string {
@@ -18,8 +22,7 @@ function toCsv(rows: (string | number | null | undefined)[][]): string {
   return '﻿' + rows.map(r => r.map(field).join(',')).join('\r\n') + '\r\n';
 }
 
-export function downloadCsv(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -28,6 +31,10 @@ export function downloadCsv(filename: string, content: string): void {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+export function downloadCsv(filename: string, content: string): void {
+  downloadBlob(filename, new Blob([content], { type: 'text/csv;charset=utf-8;' }));
 }
 
 const EST_VACIA: EstructuraEstado = { cs: 0, cpc: 0, cc: 0, crsf: 0, st: 0 };
@@ -92,12 +99,12 @@ const BASE_HEADER = [
   'GRADO_CONS_PIPEA_APROB', 'GRADO_CONS_PIPEA_EJEC', 'GRADO_CONS_IMPL_MEC_SEG', 'GRADO_CONS_IMPL_LINK_MEC_SEG',
   'GRADO_CONS_IMPL_INFORMES_SEG', 'GRADO_CONS_IMPL_LINK_INFORMES_SEG', 'GRADO_CONS_IMPL_CC_INFORMES_SEG',
   'GRADO_CONS_PRESUP_INST', 'GRADO_CONS_PRESUP_METOD', 'GRADO_CONS_INDIC_CC', 'GRADO_CONS_INDIC_INFORMES',
-  'GRADO_CONS_INDIC_FICHAS', 'GRADO_CONS_EVAL_PEA', 'GRADO_CONS_EVAL_INFORMES', 'GRADO_CONS_EVAL_METOD',
+  'GRADO_CONS_INDIC_FICHAS', 'GRADO_CONS_SE_METOD_CC', 'GRADO_CONS_EVAL_PEA', 'GRADO_CONS_EVAL_INFORMES', 'GRADO_CONS_EVAL_METOD',
   'GRADO_CONS_EVAL_ESTRATEG', 'GRADO_CONS_EVAL_RUTA',
   'GRADO_CONS_PIPEA_APROB_NUM', 'GRADO_CONS_PIPEA_EJEC_NUM', 'GRADO_CONS_IMPL_MEC_SEG_NUM', 'GRADO_CONS_IMPL_LINK_MEC_SEG_NUM',
   'GRADO_CONS_IMPL_INFORMES_SEG_NUM', 'GRADO_CONS_IMPL_LINK_INFORMES_SEG_NUM', 'GRADO_CONS_IMPL_CC_INFORMES_SEG_NUM',
   'GRADO_CONS_PRESUP_INST_NUM', 'GRADO_CONS_PRESUP_METOD_NUM', 'GRADO_CONS_INDIC_CC_NUM', 'GRADO_CONS_INDIC_INFORMES_NUM',
-  'GRADO_CONS_INDIC_FICHAS_NUM', 'GRADO_CONS_EVAL_PEA_NUM', 'GRADO_CONS_EVAL_INFORMES_NUM', 'GRADO_CONS_EVAL_METOD_NUM',
+  'GRADO_CONS_INDIC_FICHAS_NUM', 'GRADO_CONS_SE_METOD_CC_NUM', 'GRADO_CONS_EVAL_PEA_NUM', 'GRADO_CONS_EVAL_INFORMES_NUM', 'GRADO_CONS_EVAL_METOD_NUM',
   'GRADO_CONS_EVAL_ESTRATEG_NUM', 'GRADO_CONS_EVAL_RUTA_NUM',
   'GRADO_CONS_TOTAL', 'GRADO_CONS_TEXT', 'GRADO_CONS_PORC',
   'GRADO_CONS_IMPLEM_TEXT', 'GRADO_CONS_IMPLEM_NUM', 'GRADO_CONS_INDIC_TEXT', 'GRADO_CONS_INIDC_NUM',
@@ -105,11 +112,11 @@ const BASE_HEADER = [
   'EXP_SUB_TEXT', 'NOTAS',
 ];
 
-// Reactivos GRADO_CONS en el orden de columnas (Sí/No 55-71 y _NUM 72-88).
+// Reactivos GRADO_CONS en el orden de columnas (Sí/No 55-72 y _NUM 73-90).
 const SCORE_KEYS: (keyof ReturnType<typeof scoreItems>)[] = [
   'pipea_aprob', 'pipea_ejec', 'impl_mec_seg', 'impl_link_mec_seg', 'impl_informes_seg',
   'impl_link_informes_seg', 'impl_cc_informes_seg', 'presup_inst', 'presup_metod',
-  'indic_cc', 'indic_informes', 'indic_fichas', 'eval_pea', 'eval_informes',
+  'indic_cc', 'indic_informes', 'indic_fichas', 'se_metod_cc', 'eval_pea', 'eval_informes',
   'eval_metod', 'eval_estrateg', 'eval_ruta',
 ];
 
@@ -122,7 +129,8 @@ function baseRow(report: MockReport, estado: Estado, est: EstructuraEstado, enti
   const fd = report.formData;
   const b = fd.bloque_b.designaciones;
   const e = fd.bloque_e, f = fd.bloque_f, g = fd.bloque_g, h = fd.bloque_h, i = fd.bloque_i;
-  const j: BloqueJData = fd.bloque_j;
+  // Saneado: hijos condicionales huérfanos (padre en "No") no deben exportarse.
+  const j: BloqueJData = sanitizeBloqueJ(fd.bloque_j);
   const vig = (k: keyof EstructuraEstado) => (b[k] ?? []).filter(s => s.vigente === true).length;
   const pend = (k: keyof EstructuraEstado) => (b[k] ?? []).filter(s => s.vigente === false).length;
 
@@ -144,11 +152,11 @@ function baseRow(report: MockReport, estado: Estado, est: EstructuraEstado, enti
     boolLabel(i.constitucion.tuvo_cambios), boolLabel(i.cpe.tuvo_cambios), boolLabel(i.lfs.tuvo_cambios),
     boolLabel(i.lea.tuvo_cambios), boolLabel(i.loape.tuvo_cambios), boolLabel(i.lofgl.tuvo_cambios),
     boolLabel(i.lotjae.tuvo_cambios), boolLabel(i.lrae.tuvo_cambios), normText(i),
-    // GRADO_CONS Sí/No (55-71)
+    // GRADO_CONS Sí/No (55-72)
     ...SCORE_KEYS.map(k => (items[k] > 0 ? 'Sí' : 'No')),
-    // GRADO_CONS _NUM (72-88)
+    // GRADO_CONS _NUM (73-90)
     ...SCORE_KEYS.map(k => items[k]),
-    // Totales (89-97). TEXT/IMPLEM_TEXT/INDIC_TEXT son narrativas no capturadas → vacías.
+    // Totales (91-99). TEXT/IMPLEM_TEXT/INDIC_TEXT son narrativas no capturadas → vacías.
     puntaje, '', pct(puntaje),
     '', pct(puntaje_impl), '', pct(puntaje_indic),
     j.eval_hallazgos, pct(puntaje_sye),
@@ -156,13 +164,109 @@ function baseRow(report: MockReport, estado: Estado, est: EstructuraEstado, enti
   ];
 }
 
+// ── 3) Columnas completas (todo form_data que no está ya en base) ───────────
+// Las columnas curadas de BASE_HEADER son un resumen: dejan fuera muchos campos
+// que el formulario captura y que sí viven en Supabase. Aquí se anexan esos
+// campos, aplanados con clave-ruta (p. ej. "bloque_j.indic_num"), para que la
+// descarga sea completa. Al recorrer bloques enteros, cualquier pregunta nueva
+// del formulario aparece sola, sin tocar el exportador.
+
+// Bloques que se vuelcan crudos. Se omiten bloque_a (ya está en ENTIDAD/NOM_ENT)
+// y bloque_b (arreglos de longitud variable → cubiertos por designaciones).
+const DUMP_BLOQUES = ['bloque_e', 'bloque_f', 'bloque_g', 'bloque_h', 'bloque_i', 'bloque_j', 'bloque_l'] as const;
+
+// Campos que baseRow ya copia de forma literal a una columna curada: se excluyen
+// del volcado para no duplicar. (Las columnas GRADO_CONS_* NO son copias
+// literales sino puntajes derivados, así que los campos crudos de bloque_j que
+// los alimentan sí se conservan.)
+const EXCLUDE_PATHS = new Set<string>([
+  'bloque_e.ult_sesion_cc', 'bloque_e.ult_sesion_ce', 'bloque_e.ult_sesion_crsf',
+  'bloque_e.sesiones_prog_cc_2026', 'bloque_e.sesiones_prog_ce_2026', 'bloque_e.sesiones_prog_crsf_2026',
+  'bloque_f.presupuesto_2023', 'bloque_f.presupuesto_2024', 'bloque_f.presupuesto_2025',
+  'bloque_f.presupuesto_2026', 'bloque_f.presupuesto_cpc_2026',
+  'bloque_f.cap_1000', 'bloque_f.cap_2000', 'bloque_f.cap_3000', 'bloque_f.cap_4000', 'bloque_f.cap_5000',
+  'bloque_f.cap_6000', 'bloque_f.cap_7000', 'bloque_f.cap_8000', 'bloque_f.cap_9000',
+  'bloque_g.plazas_politica_publica', 'bloque_g.plazas_plataforma_digital', 'bloque_g.plazas_juridico_admin',
+  'bloque_g.plazas_titular', 'bloque_g.plazas_otra',
+  'bloque_h.tiene_plataforma', 'bloque_h.num_cursos_vigentes', 'bloque_h.num_servidores_capacitados',
+  'bloque_i.constitucion.tuvo_cambios', 'bloque_i.cpe.tuvo_cambios', 'bloque_i.lfs.tuvo_cambios',
+  'bloque_i.lea.tuvo_cambios', 'bloque_i.loape.tuvo_cambios', 'bloque_i.lofgl.tuvo_cambios',
+  'bloque_i.lotjae.tuvo_cambios', 'bloque_i.lrae.tuvo_cambios',
+  'bloque_j.eval_hallazgos',
+  'bloque_l.experiencias', 'bloque_l.notas',
+]);
+
+type Leaf = string | number | boolean | null | undefined | string[];
+
+function fmtLeaf(v: Leaf): string {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'boolean') return v ? 'Sí' : 'No';
+  if (Array.isArray(v)) return v.join('; ');
+  return String(v);
+}
+
+// Aplana un objeto a pares [ruta, valor], recorriendo objetos anidados; los
+// arreglos se tratan como hoja.
+function flatten(obj: Record<string, unknown>, prefix: string, out: [string, string][]): void {
+  for (const [k, v] of Object.entries(obj)) {
+    const path = `${prefix}${k}`;
+    if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+      flatten(v as Record<string, unknown>, `${path}.`, out);
+    } else {
+      out.push([path, fmtLeaf(v as Leaf)]);
+    }
+  }
+}
+
+// Rutas de las columnas extra, en orden del esquema, sin las ya excluidas.
+const EXTRA_COLS: string[] = (() => {
+  const schema = emptyFormData('', '') as unknown as Record<string, Record<string, unknown>>;
+  const out: [string, string][] = [];
+  for (const b of DUMP_BLOQUES) flatten(schema[b], `${b}.`, out);
+  return out.map(([p]) => p).filter(p => !EXCLUDE_PATHS.has(p));
+})();
+
+function extraValues(fd: FormData): string[] {
+  const out: [string, string][] = [];
+  // Saneo el Bloque J para que los hijos huérfanos salgan vacíos también en el
+  // volcado crudo, igual que en baseRow.
+  const obj = { ...fd, bloque_j: sanitizeBloqueJ(fd.bloque_j) } as unknown as Record<string, Record<string, unknown>>;
+  for (const b of DUMP_BLOQUES) flatten(obj[b], `${b}.`, out);
+  const map = new Map(out);
+  return EXTRA_COLS.map(p => map.get(p) ?? '');
+}
+
+// Encabezados del CSV de datos: columnas curadas + columnas extra completas.
+export function datosColumns(): string[] {
+  return [...BASE_HEADER, ...EXTRA_COLS];
+}
+
 export function buildBaseCsv(reports: MockReport[], estados: Estado[], estructura: EstructuraSEA): string {
   const byId = new Map(estados.map(e => [e.id, e]));
+  const header = datosColumns();
   // Fila de índices numéricos como en base.csv (decorativa).
-  const indexRow = BASE_HEADER.map((_, idx) => (idx === 0 || idx === BASE_HEADER.length - 1 ? '' : String(idx)));
-  const rows: (string | number)[][] = [indexRow, BASE_HEADER];
+  const indexRow = header.map((_, idx) => (idx === 0 || idx === header.length - 1 ? '' : String(idx)));
+  const rows: (string | number)[][] = [indexRow, header];
   sortedReports(reports, byId).forEach(({ report, estado }, n) => {
-    rows.push(baseRow(report, estado, estructura[estado.id] ?? EST_VACIA, n + 1));
+    rows.push([
+      ...baseRow(report, estado, estructura[estado.id] ?? EST_VACIA, n + 1),
+      ...extraValues(report.formData),
+    ]);
   });
   return toCsv(rows);
+}
+
+// ── Diccionario de datos: una fila por columna de datos.csv ─────────────────
+export function buildDiccionarioCsv(): string {
+  const rows: string[][] = [['Nombre_columna', 'Descripción']];
+  for (const col of datosColumns()) rows.push([col, FIELD_DESCRIPTIONS[col] ?? '']);
+  return toCsv(rows);
+}
+
+// Empaqueta datos + diccionario en un solo .zip para la descarga del tablero.
+export function buildTableroZip(reports: MockReport[], estados: Estado[], estructura: EstructuraSEA): Blob {
+  return zipStore([
+    { name: 'datos.csv', content: buildBaseCsv(reports, estados, estructura) },
+    { name: 'diccionario.csv', content: buildDiccionarioCsv() },
+  ]);
 }

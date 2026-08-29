@@ -1,6 +1,5 @@
 import { ORGANOS, type EstructuraEstado } from '../../data/estructura';
-import { TextInput, EmailInput, PhoneInput } from '../ui/Input';
-import { MAX } from '../../lib/fieldLimits';
+import { TextInput } from '../ui/Input';
 import type { BloqueBData, DesignacionSeat, OrganoKey } from '../../types';
 
 interface Props {
@@ -173,7 +172,6 @@ export function BloqueB({ data, estructura, onChange, readOnly }: Props) {
                       <TextInput
                         label="Nombre"
                         required
-                        maxLength={MAX.nombre}
                         value={seat.nombre}
                         readOnly={readOnly}
                         onChange={e => setSeat(org.key, i, { nombre: e.target.value })}
@@ -181,7 +179,6 @@ export function BloqueB({ data, estructura, onChange, readOnly }: Props) {
                       <TextInput
                         label="Apellido paterno"
                         required
-                        maxLength={MAX.nombre}
                         value={seat.apellido_paterno}
                         readOnly={readOnly}
                         onChange={e => setSeat(org.key, i, { apellido_paterno: e.target.value })}
@@ -189,7 +186,6 @@ export function BloqueB({ data, estructura, onChange, readOnly }: Props) {
                       <TextInput
                         label="Apellido materno"
                         required
-                        maxLength={MAX.nombre}
                         value={seat.apellido_materno}
                         readOnly={readOnly}
                         onChange={e => setSeat(org.key, i, { apellido_materno: e.target.value })}
@@ -197,7 +193,6 @@ export function BloqueB({ data, estructura, onChange, readOnly }: Props) {
                       <TextInput
                         label="Cargo"
                         required
-                        maxLength={MAX.nombre}
                         value={seat.cargo}
                         readOnly={readOnly}
                         onChange={e => setSeat(org.key, i, { cargo: e.target.value })}
@@ -205,21 +200,19 @@ export function BloqueB({ data, estructura, onChange, readOnly }: Props) {
                       <TextInput
                         label="Institución"
                         required
-                        maxLength={MAX.nombre}
                         value={seat.institucion}
                         readOnly={readOnly}
                         onChange={e => setSeat(org.key, i, { institucion: e.target.value })}
                       />
-                      <PhoneInput
+                      <TextInput
                         label="Teléfono"
-                        hint="10 dígitos"
                         value={seat.telefono}
                         readOnly={readOnly}
                         onChange={e => setSeat(org.key, i, { telefono: e.target.value })}
                       />
-                      <EmailInput
+                      <TextInput
                         label="Correo electrónico"
-                        required
+                        type="email"
                         value={seat.correo}
                         readOnly={readOnly}
                         onChange={e => setSeat(org.key, i, { correo: e.target.value })}

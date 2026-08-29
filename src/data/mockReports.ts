@@ -230,6 +230,11 @@ function buildFullFormData(estadoId: string, titular: string): FormData {
     bloque_l: {
       experiencias: 'Durante este trimestre se llevó a cabo el intercambio de experiencias con los sistemas de Jalisco y Nuevo León en materia de implementación de la Plataforma Digital Estatal. Se identificaron buenas prácticas en la interoperabilidad de datos.',
       notas: 'Se prevé la publicación del segundo Informe de Resultados del Sistema Local Anticorrupción en el mes de junio de 2026.',
+      bp_desarrolladas: true,
+      bp_etapa: 'Seguimiento',
+      bp_desc: 'Tablero público de seguimiento trimestral de las líneas de acción del PI-PEA, con semáforo por institución responsable.',
+      bp_problema: 'La falta de visibilidad sobre el avance de cada institución responsable dificultaba la rendición de cuentas ante el Comité Coordinador.',
+      bp_liga: 'https://ejemplo.gob.mx/seguimiento-pipea',
     },
   };
 }
@@ -316,7 +321,11 @@ export function emptyFormData(estadoId: string, titular: string, periodo = '2026
     bloque_h: { tiene_plataforma: null, num_cursos_vigentes: '', num_servidores_capacitados: '', temas_cursos: '' },
     bloque_i: { constitucion: vacioNormativo, cpe: vacioNormativo, lfs: vacioNormativo, lea: vacioNormativo, loape: vacioNormativo, lofgl: vacioNormativo, lotjae: vacioNormativo, lrae: vacioNormativo },
     bloque_j: emptyBloqueJ(),
-    bloque_l: { experiencias: '', notas: '' },
+    bloque_l: {
+      experiencias: '', notas: '',
+      retos_categoria: '', retos_otro: '', retos_desc: '',
+      bp_desarrolladas: null, bp_etapa: '', bp_desc: '', bp_problema: '', bp_liga: '',
+    },
   };
 }
 
