@@ -11,6 +11,9 @@ interface Props {
   tieneCS?: boolean;
   ccAplica?: boolean | null;
   crsfAplica?: boolean | null;
+  // Para el enlace: las sesiones programadas ya reportadas se muestran sin poder
+  // modificarse; solo captura las sesiones realizadas.
+  bloquearProgramadas?: boolean;
 }
 
 const ORGANOS = [
@@ -34,7 +37,7 @@ const CUERPOS_NO_SESIONAN = [
   'Comité de Participación Ciudadana',
 ];
 
-export function BloqueE({ data, onChange, readOnly, tieneCRSF = true, tieneCS = true, ccAplica = null, crsfAplica = null }: Props) {
+export function BloqueE({ data, onChange, readOnly, tieneCRSF = true, tieneCS = true, ccAplica = null, crsfAplica = null, bloquearProgramadas = false }: Props) {
   const set = (patch: Partial<BloqueEData>) => !readOnly && onChange?.(patch);
   const organos = ORGANOS.filter(org => {
     if (org.key === 'cc')   return ccAplica === true;
@@ -59,7 +62,7 @@ export function BloqueE({ data, onChange, readOnly, tieneCRSF = true, tieneCS = 
   return (
     <div className="space-y-6">
       <p className="text-sm text-gray-500">
-        Registre el tiempo transcurrido desde la última sesión celebrada y el número de sesiones ordinarias programadas para 2026 de cada órgano.
+        Registre el tiempo transcurrido desde la última sesión celebrada y el número de sesiones ordinarias efectivamente llevadas a cabo durante 2026 de cada órgano.
       </p>
 
       {organos.map(org => (
@@ -79,6 +82,15 @@ export function BloqueE({ data, onChange, readOnly, tieneCRSF = true, tieneCS = 
               label="Sesiones ordinarias programadas para 2026"
               value={data[`sesiones_prog_${org.key}_2026` as keyof BloqueEData] as number | ''}
               onChange={v => set({ [`sesiones_prog_${org.key}_2026`]: v } as Partial<BloqueEData>)}
+              required
+              disabled={readOnly || bloquearProgramadas}
+              hint={bloquearProgramadas ? 'Dato reportado previamente; no se puede modificar.' : undefined}
+              min={0}
+            />
+            <NumberInput
+              label="Sesiones ordinarias efectivamente llevadas a cabo durante 2026"
+              value={data[`sesiones_real_${org.key}_2026` as keyof BloqueEData] as number | ''}
+              onChange={v => set({ [`sesiones_real_${org.key}_2026`]: v } as Partial<BloqueEData>)}
               required
               disabled={readOnly}
               min={0}

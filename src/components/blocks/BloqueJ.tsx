@@ -1,13 +1,17 @@
+import type { ReactNode } from 'react';
 import { Toggle } from '../ui/Toggle';
 import { TextInput, Textarea, NumberInput } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { MoneyInput } from '../ui/MoneyInput';
 import type { BloqueJData } from '../../types';
+import type { Subseccion } from '../../lib/textosTablero';
 
 interface Props {
   data: BloqueJData;
   onChange?: (patch: Partial<BloqueJData>) => void;
   readOnly?: boolean;
+  // Solo admin: contenido al final de cada subsección (texto del tablero).
+  pieSubseccion?: (sub: Subseccion) => ReactNode;
 }
 
 const PIPEA_EJEC_OPTIONS = [
@@ -28,7 +32,7 @@ function SectionHeader({ num, title }: { num: number; title: string }) {
   );
 }
 
-export function BloqueJ({ data, onChange, readOnly }: Props) {
+export function BloqueJ({ data, onChange, readOnly, pieSubseccion }: Props) {
   const set = (patch: Partial<BloqueJData>) => !readOnly && onChange?.(patch);
   const seguimientoBloqueado = data.pipea_aprobado === false;
 
@@ -173,6 +177,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
         </div>
       </div>
 
+      {pieSubseccion?.('h1')}
+
       {/* ── Sección 2: Seguimiento a la implementación ── */}
       <div className={`card p-5 ${seguimientoBloqueado ? 'opacity-50 pointer-events-none select-none' : ''}`}>
         <SectionHeader num={2} title="Seguimiento a la implementación" />
@@ -249,6 +255,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
 
         </div>
       </div>
+
+      {pieSubseccion?.('h2')}
 
       {/* ── Sección 3: Presupuesto anticorrupción ── */}
       <div className="card p-5">
@@ -465,6 +473,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
         </div>
       </div>
 
+      {pieSubseccion?.('h4')}
+
       {/* ── Sección 5: Seguimiento y evaluación ── */}
       <div className="card p-5">
         <SectionHeader num={5} title="Seguimiento y evaluación de la PEA" />
@@ -585,6 +595,8 @@ export function BloqueJ({ data, onChange, readOnly }: Props) {
           )}
         </div>
       </div>
+
+      {pieSubseccion?.('h5')}
 
     </div>
   );

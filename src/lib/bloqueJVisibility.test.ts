@@ -95,14 +95,14 @@ describe('buildBaseCsv no filtra valores huérfanos', () => {
   it('omite el hijo cuando el padre está en "No"', () => {
     const csv = buildBaseCsv([reportFrom(form({
       eval_pea: false, eval_estrateg: MARK, eval_ruta: MARK, eval_hallazgos: MARK,
-    }))], ESTADOS, ESTRUCTURA_SEA);
+    }))], ESTADOS, ESTRUCTURA_SEA, {});
     expect(csv).not.toContain(MARK);
   });
 
   it('conserva el hijo cuando el padre está en "Sí"', () => {
     const csv = buildBaseCsv([reportFrom(form({
       eval_pea: true, eval_informes: true, eval_estrateg: MARK,
-    }))], ESTADOS, ESTRUCTURA_SEA);
+    }))], ESTADOS, ESTRUCTURA_SEA, {});
     expect(csv).toContain(MARK);
   });
 });

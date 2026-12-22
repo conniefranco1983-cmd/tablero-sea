@@ -6,8 +6,8 @@ import type { BloqueInfo } from '../types';
 export const BLOQUES: BloqueInfo[] = [
   { key: 'A', titulo: 'Identificación de la entidad',       descripcion: 'Datos generales del estado y período de reporte' },
   { key: 'B', titulo: 'Designaciones',                      descripcion: 'Vigencia de las designaciones contempladas por ley' },
-  { key: 'C', titulo: 'Actividad de los órganos colegiados', descripcion: 'Última sesión celebrada y sesiones programadas 2026' },
-  { key: 'D', titulo: 'Presupuesto',                        descripcion: 'Presupuesto SESEA 2023–2026 y desglose por capítulos' },
+  { key: 'C', titulo: 'Actividad de los órganos colegiados', descripcion: 'Última sesión celebrada y sesiones programadas y realizadas 2026' },
+  { key: 'D', titulo: 'Presupuesto',                        descripcion: 'Presupuesto SESEA asignado 2023–2026 y ejercido 2026, con desglose por capítulos' },
   { key: 'E', titulo: 'Estructura de plazas',               descripcion: 'Distribución de plazas por área funcional' },
   { key: 'F', titulo: 'Capacitación',                       descripcion: 'Plataforma, cursos vigentes y servidores capacitados' },
   { key: 'G', titulo: 'Cambios normativos',                 descripcion: 'Modificaciones a la normatividad del Sistema Estatal Anticorrupción' },

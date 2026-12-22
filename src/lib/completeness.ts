@@ -60,25 +60,28 @@ function reqB(data: BloqueBData, est: EstructuraEstado): unknown[] {
   return req;
 }
 
-// C — Actividad de los órganos: CE siempre; CC/CRSF según estructura.
+// C — Actividad de los órganos: CE siempre; CC/CRSF según estructura. Las
+// sesiones programadas ya no se capturan (se muestran bloqueadas): se exigen
+// las sesiones realizadas.
 function reqC(data: BloqueEData, est: EstructuraEstado): unknown[] {
   const req: unknown[] = [data.integrantes_suficientes];
-  req.push(data.ult_sesion_ce, data.sesiones_prog_ce_2026);
-  if (est.cc > 0) req.push(data.ult_sesion_cc, data.sesiones_prog_cc_2026);
-  if (est.crsf > 0) req.push(data.ult_sesion_crsf, data.sesiones_prog_crsf_2026);
+  req.push(data.ult_sesion_ce, data.sesiones_real_ce_2026);
+  if (est.cc > 0) req.push(data.ult_sesion_cc, data.sesiones_real_cc_2026);
+  if (est.crsf > 0) req.push(data.ult_sesion_crsf, data.sesiones_real_crsf_2026);
   if (data.integrantes_suficientes === false) {
     req.push(data.cuerpos_no_sesionan.length > 0 ? 'x' : '');
   }
   return req;
 }
 
-// D — Presupuesto (la validación cruzada de capítulos se aplica aparte).
+// D — Presupuesto (la validación cruzada de capítulos se aplica aparte). El
+// asignado ya no se captura (se muestra bloqueado): se exige el ejercido 2026.
 function reqD(data: BloqueFData): unknown[] {
   return [
-    data.presupuesto_2023, data.presupuesto_2024, data.presupuesto_2025, data.presupuesto_2026,
+    data.ejercido_2026,
     data.presupuesto_cpc_2026, data.contratos_vig_cpc_2026, data.honorarios_pdte_distintos,
-    data.cap_1000, data.cap_2000, data.cap_3000, data.cap_4000, data.cap_5000,
-    data.cap_6000, data.cap_7000, data.cap_8000, data.cap_9000,
+    data.ejercido_cap_1000, data.ejercido_cap_2000, data.ejercido_cap_3000, data.ejercido_cap_4000, data.ejercido_cap_5000,
+    data.ejercido_cap_6000, data.ejercido_cap_7000, data.ejercido_cap_8000, data.ejercido_cap_9000,
   ];
 }
 

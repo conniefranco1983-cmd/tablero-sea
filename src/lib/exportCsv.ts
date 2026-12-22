@@ -9,6 +9,7 @@ import { sanitizeBloqueJ } from './bloqueJVisibility';
 import { emptyFormData } from '../data/mockReports';
 import { FIELD_DESCRIPTIONS } from './fieldDictionary';
 import { zipStore } from './zip';
+import { SUBSECCIONES, textoDescarga, type TextosEstado } from './textosTablero';
 
 // ── CSV helpers ────────────────────────────────────────────────────────────
 function field(v: string | number | null | undefined): string {
@@ -236,12 +237,13 @@ function extraValues(fd: FormData): string[] {
   return EXTRA_COLS.map(p => map.get(p) ?? '');
 }
 
-// Encabezados del CSV de datos: columnas curadas + columnas extra completas.
+// Encabezados del CSV de datos: columnas curadas + columnas extra completas +
+// textos del tablero de visualización.
 export function datosColumns(): string[] {
-  return [...BASE_HEADER, ...EXTRA_COLS];
+  return [...BASE_HEADER, ...EXTRA_COLS, ...SUBSECCIONES.map(s => s.columna)];
 }
 
-export function buildBaseCsv(reports: MockReport[], estados: Estado[], estructura: EstructuraSEA): string {
+export function buildBaseCsv(reports: MockReport[], estados: Estado[], estructura: EstructuraSEA, textos: Record<string, TextosEstado>): string {
   const byId = new Map(estados.map(e => [e.id, e]));
   const header = datosColumns();
   // Fila de índices numéricos como en base.csv (decorativa).
@@ -251,6 +253,7 @@ export function buildBaseCsv(reports: MockReport[], estados: Estado[], estructur
     rows.push([
       ...baseRow(report, estado, estructura[estado.id] ?? EST_VACIA, n + 1),
       ...extraValues(report.formData),
+      ...SUBSECCIONES.map(s => textoDescarga(s.key, report.formData.bloque_j, textos[estado.id])),
     ]);
   });
   return toCsv(rows);
@@ -264,9 +267,9 @@ export function buildDiccionarioCsv(): string {
 }
 
 // Empaqueta datos + diccionario en un solo .zip para la descarga del tablero.
-export function buildTableroZip(reports: MockReport[], estados: Estado[], estructura: EstructuraSEA): Blob {
+export function buildTableroZip(reports: MockReport[], estados: Estado[], estructura: EstructuraSEA, textos: Record<string, TextosEstado>): Blob {
   return zipStore([
-    { name: 'datos.csv', content: buildBaseCsv(reports, estados, estructura) },
+    { name: 'datos.csv', content: buildBaseCsv(reports, estados, estructura, textos) },
     { name: 'diccionario.csv', content: buildDiccionarioCsv() },
   ]);
 }

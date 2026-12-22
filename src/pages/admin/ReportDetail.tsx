@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Home, ChevronRight, Edit3, Save } from 'lucide-react';
+import { Home, ChevronRight, Edit3, Save, RotateCcw } from 'lucide-react';
 import { AppHeader } from '../../components/layout/AppHeader';
 import { FormSidebar } from '../../components/layout/FormSidebar';
 import { StatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ConfirmModal, Modal } from '../../components/ui/Modal';
 import { useApp } from '../../contexts/AppContext';
-import { useReport, useSaveReport, useUpdateComentarios } from '../../hooks/useReports';
+import { useReport, useSaveReport, useUpdateComentarios, useReopenReport } from '../../hooks/useReports';
+import { useTextos, useSaveTexto } from '../../hooks/useTextos';
 import { ReportConflictError } from '../../services/reports';
 import { usePeriodos } from '../../hooks/usePeriodos';
 import { useEstructura } from '../../hooks/useEstructura';
@@ -18,6 +19,7 @@ import { BLOQUES } from '../../data/bloques';
 import { getEstructura } from '../../data/estructura';
 import { validarSumaCapitulos } from '../../lib/validation';
 import { calcularConsolidacion } from '../../lib/scoring';
+import { SUBSECCIONES, plantilla, type Subseccion } from '../../lib/textosTablero';
 import type { BloqueKey, FormData, NivelConsolidacion } from '../../types';
 
 // Punto de la sección de consolidación ('I'): guinda según el nivel derivado.
@@ -39,6 +41,7 @@ import { BloqueI } from '../../components/blocks/BloqueI';
 import { BloqueJ } from '../../components/blocks/BloqueJ';
 import { BloqueK } from '../../components/blocks/BloqueK';
 import { BloqueL } from '../../components/blocks/BloqueL';
+import { TextoTablero } from '../../components/blocks/TextoTablero';
 
 // La sección I (Grado de consolidación) es derivada y no tiene slice editable.
 const BLOQUE_FORM_KEYS: Record<Exclude<BloqueKey, 'I'>, keyof FormData> = {
@@ -76,12 +79,18 @@ export function ReportDetail() {
   const { data: estructura } = useEstructura();
   const saveMut = useSaveReport();
   const comentariosMut = useUpdateComentarios();
+  const reopenMut = useReopenReport();
+  const { data: textos, isError: textosError } = useTextos(periodoId);
+  const textoMut = useSaveTexto();
   const navigate = useNavigate();
   const [draft, setDraft] = useState<FormData | null>(null);
   const [comentarios, setComentarios] = useState('');
+  // Textos del tablero en edición, sin guardar (sobreviven al cambio de sección).
+  const [textosDraft, setTextosDraft] = useState<Partial<Record<Subseccion, string>>>({});
   const [seededFor, setSeededFor] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editConfirmOpen, setEditConfirmOpen] = useState(false);
+  const [reopenConfirmOpen, setReopenConfirmOpen] = useState(false);
   const [pendingBloque, setPendingBloque] = useState<BloqueKey | null>(null);
   const [switchConfirmOpen, setSwitchConfirmOpen] = useState(false);
 
@@ -93,6 +102,7 @@ export function ReportDetail() {
   if (report && seededFor !== report.estadoId) {
     setDraft(cloneFormData(report.formData));
     setComentarios(report.comentarios_admin);
+    setTextosDraft({});
     setSeededFor(report.estadoId);
   }
 
@@ -184,6 +194,53 @@ export function ReportDetail() {
     );
   };
 
+  const saveTexto = (sub: Subseccion, texto: string) => {
+    textoMut.mutate(
+      { estadoId: report.estadoId, periodoId: periodoId!, sub, texto },
+      {
+        onSuccess: () => addToast({ type: 'success', message: 'Texto guardado.' }),
+        onError: () => addToast({ type: 'error', message: 'No se pudo guardar el texto.' }),
+      },
+    );
+  };
+
+  const renderTexto = (sub: Subseccion) => {
+    const guardado = textos?.[report.estadoId]?.[sub] ?? null;
+    return (
+      <TextoTablero
+        titulo={SUBSECCIONES.find(s => s.key === sub)!.titulo}
+        guardado={guardado}
+        plantilla={plantilla(sub, draft.bloque_j)}
+        borrador={textosDraft[sub]}
+        onChange={texto => setTextosDraft(prev => ({ ...prev, [sub]: texto }))}
+        onSave={texto => saveTexto(sub, texto)}
+        loading={textoMut.isPending && textoMut.variables?.sub === sub}
+        disponible={!!textos}
+        error={textosError}
+      />
+    );
+  };
+
+  const confirmReopen = () => {
+    reopenMut.mutate(
+      {
+        estadoId: report.estadoId,
+        periodoId: periodoId!,
+        expectedUpdatedAt: report.updated_at ?? null,
+      },
+      {
+        onSuccess: () => addToast({ type: 'success', message: 'Reporte reabierto. El enlace ya puede editarlo.' }),
+        onError: (e) =>
+          addToast(
+            e instanceof ReportConflictError
+              ? { type: 'error', message: 'El reporte fue modificado en otra sesión. Recargue la página.' }
+              : { type: 'error', message: 'No se pudo reabrir el reporte.' },
+          ),
+        onSettled: () => setReopenConfirmOpen(false),
+      },
+    );
+  };
+
   const discardActiveSection = () => {
     if (!activeFormKey) return;
     setDraft(prev => prev ? { ...prev, [activeFormKey]: cloneFormData(report.formData)[activeFormKey] } : prev);
@@ -237,7 +294,7 @@ export function ReportDetail() {
       case 'E': return <BloqueG data={fd.bloque_g} onChange={d => updateDraftBloqueData('bloque_g', d)} readOnly={readOnly} />;
       case 'F': return <BloqueH data={fd.bloque_h} onChange={d => updateDraftBloqueData('bloque_h', d)} readOnly={readOnly} />;
       case 'G': return <BloqueI data={fd.bloque_i} onChange={d => updateDraftBloqueData('bloque_i', d)} readOnly={readOnly} />;
-      case 'H': return <BloqueJ data={fd.bloque_j} onChange={d => updateDraftBloqueData('bloque_j', d)} readOnly={readOnly} />;
+      case 'H': return <BloqueJ data={fd.bloque_j} onChange={d => updateDraftBloqueData('bloque_j', d)} readOnly={readOnly} pieSubseccion={renderTexto} />;
       case 'I': return <BloqueK bloqueJ={fd.bloque_j} />;
       case 'J': return <BloqueL data={fd.bloque_l} onChange={d => updateDraftBloqueData('bloque_l', d)} readOnly={readOnly} />;
       default: return null;
@@ -264,6 +321,20 @@ export function ReportDetail() {
             <div className="flex-1" />
             <span className="text-xs text-gray-500">{estado.nombre} · {periodo?.label ?? periodoId}</span>
             <StatusBadge status={report.status} />
+            {report.status === 'enviado' && (
+              // El enlace solo puede editar reportes del período activo (RLS),
+              // así que reabrir uno de otro período no le serviría.
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<RotateCcw size={14} />}
+                onClick={() => setReopenConfirmOpen(true)}
+                disabled={!periodo?.activo}
+                title={periodo?.activo ? undefined : 'Solo se pueden reabrir reportes del período activo.'}
+              >
+                Reabrir reporte
+              </Button>
+            )}
             {canEditActive && (
               editing ? (
                 <Button variant="primary" size="sm" icon={<Save size={14} />} onClick={saveActiveSection}>
@@ -336,6 +407,17 @@ export function ReportDetail() {
         title="Confirmar edición"
         message={`Va a editar la sección ${activeBloque}.`}
         confirmLabel="Editar sección"
+      />
+
+      <ConfirmModal
+        open={reopenConfirmOpen}
+        onClose={() => setReopenConfirmOpen(false)}
+        onConfirm={confirmReopen}
+        title="Reabrir reporte"
+        message={`El reporte de ${estado.nombre} volverá a borrador: el enlace podrá editarlo y deberá enviarlo de nuevo. Se borrará la fecha de envío.`}
+        confirmLabel="Reabrir reporte"
+        confirmVariant="danger"
+        loading={reopenMut.isPending}
       />
 
       <Modal

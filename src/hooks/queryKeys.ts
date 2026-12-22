@@ -11,4 +11,5 @@ export const qk = {
   reports: (periodoId: string | undefined) => ['reports', periodoId] as const,
   report: (estadoId: string | undefined, periodoId: string | undefined) =>
     ['report', estadoId, periodoId] as const,
+  textos: (periodoId: string | undefined) => ['textos', periodoId] as const,
 };

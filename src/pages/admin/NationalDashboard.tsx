@@ -10,6 +10,7 @@ import { usePeriodos } from '../../hooks/usePeriodos';
 import { useEstructura } from '../../hooks/useEstructura';
 import { buildTableroZip, buildDesignacionesCsv, downloadCsv, downloadBlob } from '../../lib/exportCsv';
 import { useEstados } from '../../hooks/useEstados';
+import { useTextos } from '../../hooks/useTextos';
 import { useReporterProfiles } from '../../hooks/useProfiles';
 import { Loading, LoadError } from '../../components/ui/AsyncStates';
 import type { ReportStatus, MockReport } from '../../types';
@@ -53,6 +54,7 @@ export function NationalDashboard() {
   } = useReporterProfiles();
   const { data: estructura } = useEstructura();
   const { data: reports, isLoading: reportsLoading, isError, refetch } = useReports(periodoId);
+  const { data: textos, isError: textosError } = useTextos(periodoId);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'todos'>('todos');
   const [sortKey, setSortKey] = useState<SortKey>('status');
@@ -113,7 +115,7 @@ export function NationalDashboard() {
   const exportDesignaciones = () =>
     downloadCsv(`designaciones_${periodoId}.csv`, buildDesignacionesCsv(reportList, estados!));
   const exportBase = () =>
-    estructura && downloadBlob(`tablero_${periodoId}.zip`, buildTableroZip(reportList, estados!, estructura));
+    estructura && textos && downloadBlob(`tablero_${periodoId}.zip`, buildTableroZip(reportList, estados!, estructura, textos));
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -148,7 +150,7 @@ export function NationalDashboard() {
             <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={exportDesignaciones} disabled={!canExport}>
               Exportar designaciones
             </Button>
-            <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={exportBase} disabled={!canExport || !estructura}>
+            <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={exportBase} disabled={!canExport || !estructura || !textos} title={textosError ? 'No se pudieron cargar los textos del tablero. Recargue la página.' : undefined}>
               Exportar tablero (base)
             </Button>
           </div>

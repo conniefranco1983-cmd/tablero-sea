@@ -36,6 +36,9 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   SES_ORD_2026_CRSF: 'Sesiones ordinarias programadas 2026: Comité Rector del Sistema de Fiscalización',
   'bloque_e.integrantes_suficientes': '¿Todos los cuerpos colegiados cuentan con el número de integrantes suficientes para sesionar?',
   'bloque_e.cuerpos_no_sesionan': 'Cuerpos colegiados cuya integración les impide sesionar',
+  'bloque_e.sesiones_real_cc_2026': 'Sesiones ordinarias efectivamente llevadas a cabo durante 2026: Comité Coordinador',
+  'bloque_e.sesiones_real_ce_2026': 'Sesiones ordinarias efectivamente llevadas a cabo durante 2026: Comisión Ejecutiva',
+  'bloque_e.sesiones_real_crsf_2026': 'Sesiones ordinarias efectivamente llevadas a cabo durante 2026: Comité Rector del Sistema de Fiscalización',
 
   // ── Presupuesto (bloque F) ──────────────────────────────────────────────
   PRES_TOTAL_CPC_2026: 'Presupuesto del CPC 2026',
@@ -52,6 +55,16 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   PRES_CAP_7000: 'Presupuesto SESEA 2026, capítulo 7000: Inversiones Financieras y Otras',
   PRES_CAP_8000: 'Presupuesto SESEA 2026, capítulo 8000: Participaciones y Aportaciones',
   PRES_CAP_9000: 'Presupuesto SESEA 2026, capítulo 9000: Deuda Pública',
+  'bloque_f.ejercido_2026': 'Presupuesto ejercido por la SESEA en 2026',
+  'bloque_f.ejercido_cap_1000': 'Presupuesto SESEA ejercido 2026, capítulo 1000: Servicios Personales',
+  'bloque_f.ejercido_cap_2000': 'Presupuesto SESEA ejercido 2026, capítulo 2000: Materiales y Suministros',
+  'bloque_f.ejercido_cap_3000': 'Presupuesto SESEA ejercido 2026, capítulo 3000: Servicios Generales',
+  'bloque_f.ejercido_cap_4000': 'Presupuesto SESEA ejercido 2026, capítulo 4000: Transferencias, Asignaciones y Subsidios',
+  'bloque_f.ejercido_cap_5000': 'Presupuesto SESEA ejercido 2026, capítulo 5000: Bienes Muebles, Inmuebles e Intangibles',
+  'bloque_f.ejercido_cap_6000': 'Presupuesto SESEA ejercido 2026, capítulo 6000: Inversión Pública',
+  'bloque_f.ejercido_cap_7000': 'Presupuesto SESEA ejercido 2026, capítulo 7000: Inversiones Financieras y Otras',
+  'bloque_f.ejercido_cap_8000': 'Presupuesto SESEA ejercido 2026, capítulo 8000: Participaciones y Aportaciones',
+  'bloque_f.ejercido_cap_9000': 'Presupuesto SESEA ejercido 2026, capítulo 9000: Deuda Pública',
   'bloque_f.honorarios_pdte_distintos': '¿Los honorarios del presidente del CPC son distintos a los de los demás integrantes?',
   'bloque_f.contratos_vig_cpc_2026': 'N.º de contratos vigentes del CPC 2026',
   'bloque_f.partida_honorarios_cpc': 'Partida presupuestal de los honorarios del CPC',
@@ -198,6 +211,12 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   'bloque_j.eval_metod': 'Liga de la metodología utilizada para la evaluación',
   'bloque_j.eval_estrateg': 'Estrategias o instrumentos implementados a partir de los resultados de la evaluación',
   'bloque_j.eval_ruta': 'Ruta por seguir a partir de los resultados de la evaluación',
+
+  // ── Textos del tablero de visualización (solo admin) ────────────────────
+  TEXTO_H1: 'Texto para el tablero de visualización: PI-PEA (H.1)',
+  TEXTO_H2: 'Texto para el tablero de visualización: Seguimiento a la implementación (H.2)',
+  TEXTO_H4: 'Texto para el tablero de visualización: Indicadores (H.4)',
+  TEXTO_H5: 'Texto para el tablero de visualización: Evaluación (H.5)',
 
   // ── Cierre (bloque L) ───────────────────────────────────────────────────
   EXP_SUB_TEXT: 'Intercambio de experiencias y buenas prácticas',

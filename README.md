@@ -1,6 +1,6 @@
 # Tablero SEA
 
-App web para capturar el **Informe Trimestral sobre la situación de los Sistemas Estatales
+App web para capturar el **Informe sobre la situación de los Sistemas Estatales
 Anticorrupción**. 
 
 Cada entidad federativa entra, llena su informe por bloques (A…L) y lo

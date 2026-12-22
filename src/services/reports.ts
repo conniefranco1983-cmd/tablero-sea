@@ -37,7 +37,19 @@ export class ReportConflictError extends Error {
 // `enviado` se confía en el estado guardado (todo `completo`, 100%) en lugar de
 // recomputar, igual que la semántica de `submitReport`; los borradores se
 // derivan del form_data actual.
+// Reportes guardados antes de agregar las sesiones realizadas y el presupuesto
+// ejercido no traen esos campos: se completan con su valor vacío.
+const VACIO = emptyFormData('', '');
+function conCamposNuevos(fd: FormData): FormData {
+  return {
+    ...fd,
+    bloque_e: { ...VACIO.bloque_e, ...fd.bloque_e },
+    bloque_f: { ...VACIO.bloque_f, ...fd.bloque_f },
+  };
+}
+
 function toReport(r: ReporteRow, estructura: EstructuraSEA): MockReport {
+  r = { ...r, form_data: conCamposNuevos(r.form_data) };
   const est = estructura[r.estado_id] ?? EST_VACIA;
   let bloqueStatuses: Record<string, BloqueStatus>;
   let progreso: number;
@@ -253,6 +265,30 @@ export async function updateComentariosAdmin(
     .update({ comentarios_admin: comentarios })
     .eq('estado_id', estadoId)
     .eq('periodo_id', periodoId)
+    .eq('updated_at', expectedUpdatedAt)
+    .select()
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new ReportConflictError();
+  return toReport(data as ReporteRow, estructura);
+}
+
+// Reabre un reporte enviado (lo usa el admin desde ReportDetail): vuelve a
+// `borrador` para que el enlace pueda editarlo y limpia `fecha_envio`, que se
+// vuelve a sellar al reenviar. Solo aplica si sigue `enviado` y en la versión
+// esperada; si no, ReportConflictError.
+export async function reopenReport(
+  estadoId: string,
+  periodoId: string,
+  expectedUpdatedAt: string | null,
+): Promise<MockReport> {
+  const estructura = await getEstructura();
+  const { data, error } = await supabase
+    .from('reportes')
+    .update({ status: 'borrador', fecha_envio: null })
+    .eq('estado_id', estadoId)
+    .eq('periodo_id', periodoId)
+    .eq('status', 'enviado')
     .eq('updated_at', expectedUpdatedAt)
     .select()
     .maybeSingle();

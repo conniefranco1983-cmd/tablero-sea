@@ -95,8 +95,8 @@ export function CaptureForm() {
     switch (activeBloque) {
       case 'A': return <BloqueA data={formData!.bloque_a} enlaceNombre={user?.nombre} />;
       case 'B': return <BloqueB data={formData!.bloque_b} estructura={est} onChange={d => updateBloqueData('bloque_b', d)} readOnly={isReadOnly} />;
-      case 'C': return <BloqueE data={formData!.bloque_e} onChange={d => updateBloqueData('bloque_e', d)} readOnly={isReadOnly} tieneCRSF={est.crsf > 0} tieneCS={est.cs > 0} ccAplica={est.cc > 0} crsfAplica={est.crsf > 0} />;
-      case 'D': return <BloqueF data={formData!.bloque_f} onChange={d => updateBloqueData('bloque_f', d)} errors={errorsMap} readOnly={isReadOnly} />;
+      case 'C': return <BloqueE data={formData!.bloque_e} onChange={d => updateBloqueData('bloque_e', d)} readOnly={isReadOnly} tieneCRSF={est.crsf > 0} tieneCS={est.cs > 0} ccAplica={est.cc > 0} crsfAplica={est.crsf > 0} bloquearProgramadas />;
+      case 'D': return <BloqueF data={formData!.bloque_f} onChange={d => updateBloqueData('bloque_f', d)} errors={errorsMap} readOnly={isReadOnly} bloquearAsignado />;
       case 'E': return <BloqueG data={formData!.bloque_g} onChange={d => updateBloqueData('bloque_g', d)} readOnly={isReadOnly} />;
       case 'F': return <BloqueH data={formData!.bloque_h} onChange={d => updateBloqueData('bloque_h', d)} readOnly={isReadOnly} />;
       case 'G': return <BloqueI data={formData!.bloque_i} onChange={d => updateBloqueData('bloque_i', d)} readOnly={isReadOnly} />;
@@ -121,7 +121,7 @@ export function CaptureForm() {
               Inicio
             </button>
             <ChevronRight size={14} />
-            <span className="text-gray-400">Captura trimestral</span>
+            <span className="text-gray-400">Captura</span>
             <ChevronRight size={14} />
             <span className="font-medium text-gray-700">{bloqueInfo.titulo}</span>
           </div>

@@ -68,6 +68,9 @@ export interface BloqueEData {
   sesiones_prog_cc_2026: number | '';
   sesiones_prog_ce_2026: number | '';
   sesiones_prog_crsf_2026: number | '';
+  sesiones_real_cc_2026: number | '';
+  sesiones_real_ce_2026: number | '';
+  sesiones_real_crsf_2026: number | '';
   integrantes_suficientes: boolean | null;
   cuerpos_no_sesionan: string[];
 }
@@ -87,6 +90,16 @@ export interface BloqueFData {
   cap_7000: number | '';
   cap_8000: number | '';
   cap_9000: number | '';
+  ejercido_2026: number | '';
+  ejercido_cap_1000: number | '';
+  ejercido_cap_2000: number | '';
+  ejercido_cap_3000: number | '';
+  ejercido_cap_4000: number | '';
+  ejercido_cap_5000: number | '';
+  ejercido_cap_6000: number | '';
+  ejercido_cap_7000: number | '';
+  ejercido_cap_8000: number | '';
+  ejercido_cap_9000: number | '';
   honorarios_pdte_distintos: boolean | null;
   contratos_vig_cpc_2026: number | '';
   partida_honorarios_cpc: string;

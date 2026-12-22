@@ -28,7 +28,7 @@ describe('columnas de datos completas', () => {
 
   it('vuelca el valor capturado de un reporte lleno', () => {
     const full = MOCK_REPORTS.find(r => r.formData.bloque_h.temas_cursos !== '')!;
-    const csv = buildBaseCsv([full], ESTADOS, ESTRUCTURA_SEA);
+    const csv = buildBaseCsv([full], ESTADOS, ESTRUCTURA_SEA, {});
     expect(csv).toContain(full.formData.bloque_h.temas_cursos);
     expect(csv).toContain(String(full.formData.bloque_j.indic_num));
   });

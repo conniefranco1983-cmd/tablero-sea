@@ -13,7 +13,7 @@ export function Login() {
         <div className="text-center mb-8">
           <SesnaLogo size="hero" className="mx-auto mb-4" />
           <p className="text-guinda-200 text-sm mt-2">
-            Tablero de Captura del Informe Trimestral sobre la situación de los Sistemas Estatales Anticorrupción
+            Tablero de Captura del Informe sobre la situación de los Sistemas Estatales Anticorrupción
           </p>
         </div>
 
